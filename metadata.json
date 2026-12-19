@@ -1,0 +1,6 @@
+{
+  "name": "INSIDEX",
+  "description": "Universal AI object exploration platform with multimodal vision analysis, component discovery, educational assembly/disassembly sequences, and synchronized 2D/3D inspection.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,216 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private authenticated user profile information.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Authentication user UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified user email address.",
+          "maxLength": 320
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name.",
+          "maxLength": 120
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Optional profile avatar URL.",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Account creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last profile update timestamp."
+        }
+      },
+      "required": ["uid", "email", "displayName", "createdAt", "updatedAt"]
+    },
+    "Exploration": {
+      "title": "Exploration",
+      "description": "Saved object analysis, component hierarchy, assembly steps, and explanations for a user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique exploration identifier.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "objectName": {
+          "type": "string",
+          "description": "Identified name of the uploaded object.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "objectCategory": {
+          "type": "string",
+          "description": "Category of the object.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "description": "Summary description of the object.",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "confidence": {
+          "type": "string",
+          "enum": ["high", "medium", "low"],
+          "description": "Identification confidence level."
+        },
+        "workingPrinciple": {
+          "type": "string",
+          "description": "Core physical or engineering working principle.",
+          "maxLength": 4000
+        },
+        "thumbnailDataUrl": {
+          "type": "string",
+          "description": "Compact JPEG thumbnail data URL under 150KB.",
+          "maxLength": 150000
+        },
+        "imageQuality": {
+          "type": "object",
+          "description": "Measured image quality metrics (resolution, blur, brightness, contrast)."
+        },
+        "analysisData": {
+          "type": "object",
+          "description": "Structured object analysis including components, assembly/disassembly steps, and explanations."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when saved."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "objectName",
+        "objectCategory",
+        "description",
+        "confidence",
+        "workingPrinciple",
+        "thumbnailDataUrl",
+        "imageQuality",
+        "analysisData",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LearningProgress": {
+      "title": "LearningProgress",
+      "description": "Tracks user assembly and disassembly learning progress per explored object.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Deterministic progress ID (alphanumeric/underscore/hyphen).",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "objectName": {
+          "type": "string",
+          "description": "Object name.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "objectCategory": {
+          "type": "string",
+          "description": "Object category.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["assembly", "disassembly"],
+          "description": "Last active animation mode."
+        },
+        "currentStepIndex": {
+          "type": "number",
+          "description": "Zero-based index of last studied step."
+        },
+        "completedAssemblySteps": {
+          "type": "array",
+          "description": "Completed assembly step numbers (max 30)."
+        },
+        "completedDisassemblySteps": {
+          "type": "array",
+          "description": "Completed disassembly step numbers (max 30)."
+        },
+        "completedAssembly": {
+          "type": "boolean",
+          "description": "Whether all assembly steps were completed."
+        },
+        "completedDisassembly": {
+          "type": "boolean",
+          "description": "Whether all disassembly steps were completed."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "objectName",
+        "objectCategory",
+        "mode",
+        "currentStepIndex",
+        "completedAssemblySteps",
+        "completedDisassemblySteps",
+        "completedAssembly",
+        "completedDisassembly",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile document containing PII, accessible strictly by the owning authenticated user."
+    },
+    "/users/{userId}/explorations/{explorationId}": {
+      "schema": { "$ref": "#/entities/Exploration" },
+      "description": "User-owned saved object exploration records."
+    },
+    "/users/{userId}/learningProgress/{progressId}": {
+      "schema": { "$ref": "#/entities/LearningProgress" },
+      "description": "User-owned assembly and disassembly learning progress records."
+    }
+  }
+}

@@ -1,0 +1,138 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #080B12;
+    color: #F1F5F9;
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+/* Futuristic moving engineering grid */
+@keyframes insidex-grid-drift {
+  0% {
+    transform: perspective(640px) rotateX(62deg) translateY(0px);
+  }
+  100% {
+    transform: perspective(640px) rotateX(62deg) translateY(56px);
+  }
+}
+
+/* Subtle holographic vertical scan sweep */
+@keyframes insidex-scan-sweep {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.45;
+  }
+  88% {
+    opacity: 0.35;
+  }
+  100% {
+    transform: translateY(100vh);
+    opacity: 0;
+  }
+}
+
+/* Smooth animated neon border gradient shimmer */
+@keyframes insidex-border-flow {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes insidex-float-slow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+.insidex-tech-grid {
+  background-image:
+    linear-gradient(to right, rgba(34, 211, 238, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(59, 130, 246, 0.14) 1px, transparent 1px);
+  background-size: 56px 56px;
+  animation: insidex-grid-drift 7s linear infinite;
+  will-change: transform;
+}
+
+.insidex-scanline {
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    rgba(34, 211, 238, 0.22) 50%,
+    rgba(59, 130, 246, 0.08) 78%,
+    transparent
+  );
+  animation: insidex-scan-sweep 9s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.insidex-neon-border {
+  background: linear-gradient(
+    120deg,
+    rgba(34, 211, 238, 0.55),
+    rgba(59, 130, 246, 0.18),
+    rgba(14, 165, 233, 0.65),
+    rgba(59, 130, 246, 0.18),
+    rgba(34, 211, 238, 0.55)
+  );
+  background-size: 300% 300%;
+  animation: insidex-border-flow 6s ease infinite;
+}
+
+.insidex-float-slow {
+  animation: insidex-float-slow 5.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Precision hairline scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #080B12;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #1E293B;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #334155;
+}

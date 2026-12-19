@@ -1,0 +1,313 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'photoURL', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'createdAt', 'updatedAt'])
+        && data.uid == userId
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() > 0 && data.email.size() <= 320
+        && data.displayName is string && data.displayName.size() <= 120
+        && data.photoURL is string && data.photoURL.size() <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidImageQuality(q) {
+      return q is map
+        && q.keys().hasAll(['width', 'height', 'blurScore', 'brightness', 'contrast', 'isBlurry', 'qualityLabel', 'summary'])
+        && q.keys().hasOnly(['width', 'height', 'blurScore', 'brightness', 'contrast', 'isBlurry', 'qualityLabel', 'summary'])
+        && q.width is number && q.width >= 0 && q.width <= 20000
+        && q.height is number && q.height >= 0 && q.height <= 20000
+        && q.blurScore is number && q.blurScore >= 0
+        && q.brightness is number && q.brightness >= 0 && q.brightness <= 255
+        && q.contrast is number && q.contrast >= 0 && q.contrast <= 255
+        && q.isBlurry is bool
+        && q.qualityLabel is string && q.qualityLabel.size() <= 40
+        && q.summary is string && q.summary.size() <= 400;
+    }
+
+    function isValidStringList(arr, maxLen) {
+      return arr is list
+        && arr.size() <= maxLen
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 500));
+    }
+
+    function isValidAnalysisData(a) {
+      return a is map
+        && a.keys().hasAll([
+          'uncertaintyReason',
+          'needsClearerInput',
+          'followUpPrompts',
+          'materials',
+          'realWorldApplications',
+          'safetyClassification',
+          'components',
+          'disassemblySteps',
+          'assemblySteps',
+          'explanations'
+        ])
+        && a.keys().hasOnly([
+          'uncertaintyReason',
+          'needsClearerInput',
+          'followUpPrompts',
+          'materials',
+          'realWorldApplications',
+          'safetyClassification',
+          'components',
+          'disassemblySteps',
+          'assemblySteps',
+          'explanations'
+        ])
+        && a.uncertaintyReason is string && a.uncertaintyReason.size() <= 2000
+        && a.needsClearerInput is bool
+        && isValidStringList(a.followUpPrompts, 10)
+        && isValidStringList(a.materials, 20)
+        && isValidStringList(a.realWorldApplications, 15)
+        && a.safetyClassification is map
+        && a.safetyClassification.keys().hasAll(['level', 'warnings', 'educationalDisclaimer'])
+        && a.safetyClassification.keys().hasOnly(['level', 'warnings', 'educationalDisclaimer'])
+        && a.safetyClassification.level in ['safe', 'caution', 'hazardous']
+        && isValidStringList(a.safetyClassification.warnings, 10)
+        && a.safetyClassification.educationalDisclaimer is string && a.safetyClassification.educationalDisclaimer.size() <= 1000
+        && a.components is list && a.components.size() <= 25 && (a.components.size() == 0 || a.components[0] is map)
+        && a.disassemblySteps is list && a.disassemblySteps.size() <= 20 && (a.disassemblySteps.size() == 0 || a.disassemblySteps[0] is map)
+        && a.assemblySteps is list && a.assemblySteps.size() <= 20 && (a.assemblySteps.size() == 0 || a.assemblySteps[0] is map)
+        && a.explanations is map
+        && a.explanations.keys().hasAll(['beginner', 'intermediate', 'expert'])
+        && a.explanations.keys().hasOnly(['beginner', 'intermediate', 'expert'])
+        && a.explanations.beginner is string && a.explanations.beginner.size() <= 6000
+        && a.explanations.intermediate is string && a.explanations.intermediate.size() <= 6000
+        && a.explanations.expert is string && a.explanations.expert.size() <= 8000;
+    }
+
+    function isValidNumberList(arr, maxLen) {
+      return arr is list
+        && arr.size() <= maxLen
+        && (arr.size() == 0 || (arr[0] is number && arr[0] >= 0 && arr[0] <= 100));
+    }
+
+    function isValidLearningProgress(data, userId, progressId) {
+      return data.keys().hasAll([
+          'id',
+          'userId',
+          'objectName',
+          'objectCategory',
+          'mode',
+          'currentStepIndex',
+          'completedAssemblySteps',
+          'completedDisassemblySteps',
+          'completedAssembly',
+          'completedDisassembly',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'userId',
+          'objectName',
+          'objectCategory',
+          'mode',
+          'currentStepIndex',
+          'completedAssemblySteps',
+          'completedDisassemblySteps',
+          'completedAssembly',
+          'completedDisassembly',
+          'updatedAt'
+        ])
+        && data.id == progressId
+        && isValidId(data.id)
+        && data.userId == userId
+        && isValidId(data.userId)
+        && data.objectName is string && data.objectName.size() >= 1 && data.objectName.size() <= 200
+        && data.objectCategory is string && data.objectCategory.size() >= 1 && data.objectCategory.size() <= 120
+        && data.mode in ['assembly', 'disassembly']
+        && data.currentStepIndex is number && data.currentStepIndex >= 0 && data.currentStepIndex <= 50
+        && isValidNumberList(data.completedAssemblySteps, 30)
+        && isValidNumberList(data.completedDisassemblySteps, 30)
+        && data.completedAssembly is bool
+        && data.completedDisassembly is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidExploration(data, userId, explorationId) {
+      return data.keys().hasAll([
+          'id',
+          'userId',
+          'objectName',
+          'objectCategory',
+          'description',
+          'confidence',
+          'workingPrinciple',
+          'thumbnailDataUrl',
+          'imageQuality',
+          'analysisData',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'userId',
+          'objectName',
+          'objectCategory',
+          'description',
+          'confidence',
+          'workingPrinciple',
+          'thumbnailDataUrl',
+          'imageQuality',
+          'analysisData',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id == explorationId
+        && isValidId(data.id)
+        && data.userId == userId
+        && isValidId(data.userId)
+        && data.objectName is string && data.objectName.size() >= 1 && data.objectName.size() <= 200
+        && data.objectCategory is string && data.objectCategory.size() >= 1 && data.objectCategory.size() <= 120
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 4000
+        && data.confidence in ['high', 'medium', 'low']
+        && data.workingPrinciple is string && data.workingPrinciple.size() <= 4000
+        && data.thumbnailDataUrl is string && data.thumbnailDataUrl.size() <= 150000
+        && isValidImageQuality(data.imageQuality)
+        && isValidAnalysisData(data.analysisData)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // User profile (PII isolated strictly to owner)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isVerifiedOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'photoURL', 'updatedAt']);
+      allow delete: if isValidId(userId) && isVerifiedOwner(userId);
+
+      // User's saved object explorations
+      match /explorations/{explorationId} {
+        allow get: if isValidId(userId)
+          && isValidId(explorationId)
+          && isVerifiedOwner(userId)
+          && (resource == null || existing().userId == userId);
+
+        allow list: if isValidId(userId)
+          && isVerifiedOwner(userId)
+          && resource.data.userId == userId;
+
+        allow create: if isValidId(userId)
+          && isValidId(explorationId)
+          && isVerifiedOwner(userId)
+          && isValidExploration(incoming(), userId, explorationId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+
+        allow update: if isValidId(userId)
+          && isValidId(explorationId)
+          && isVerifiedOwner(userId)
+          && isValidExploration(incoming(), userId, explorationId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'objectName',
+            'objectCategory',
+            'description',
+            'confidence',
+            'workingPrinciple',
+            'imageQuality',
+            'analysisData',
+            'updatedAt'
+          ]);
+
+        allow delete: if isValidId(userId)
+          && isValidId(explorationId)
+          && isVerifiedOwner(userId)
+          && existing().userId == userId;
+      }
+
+      // User's assembly & disassembly learning progress
+      match /learningProgress/{progressId} {
+        allow get: if isValidId(userId)
+          && isValidId(progressId)
+          && isVerifiedOwner(userId)
+          && (resource == null || existing().userId == userId);
+
+        allow list: if isValidId(userId)
+          && isVerifiedOwner(userId)
+          && resource.data.userId == userId;
+
+        allow create: if isValidId(userId)
+          && isValidId(progressId)
+          && isVerifiedOwner(userId)
+          && isValidLearningProgress(incoming(), userId, progressId)
+          && incoming().updatedAt == request.time;
+
+        allow update: if isValidId(userId)
+          && isValidId(progressId)
+          && isVerifiedOwner(userId)
+          && isValidLearningProgress(incoming(), userId, progressId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'objectName',
+            'objectCategory',
+            'mode',
+            'currentStepIndex',
+            'completedAssemblySteps',
+            'completedDisassemblySteps',
+            'completedAssembly',
+            'completedDisassembly',
+            'updatedAt'
+          ]);
+
+        allow delete: if isValidId(userId)
+          && isValidId(progressId)
+          && isVerifiedOwner(userId)
+          && existing().userId == userId;
+      }
+    }
+  }
+}
